@@ -11,18 +11,38 @@ class ItemsViewController: UITableViewController {
     
     var itemStore: ItemStore!
     
+    // Computed properties to separate expensive and cheap items
+    var itemsOver50: [Item] {
+        return itemStore.allItems.filter { $0.valueInDollars > 50 }
+    }
+
+    var items50OrLess: [Item] {
+        return itemStore.allItems.filter { $0.valueInDollars <= 50 }
+    }
+    
     @IBAction func addNewItem(_ sender: UIButton) {
-        
         let newItem = itemStore.createItem()
 
-           // Figure out where that item is in the array
-           if let index = itemStore.allItems.firstIndex(of: newItem) {
-               let indexPath = IndexPath(row: index, section: 0)
+        // Determine which section the item belongs in
+        let section: Int
+        if newItem.valueInDollars > 50 {
+            section = 0
+        } else {
+            section = 1
+        }
 
-               // Insert this new row into the table
-               tableView.insertRows(at: [indexPath], with: .automatic)
-           }
+        // Get the proper index within that section
+        let row: Int
+        if section == 0 {
+            row = itemsOver50.firstIndex(of: newItem) ?? (itemsOver50.count - 1)
+        } else {
+            row = items50OrLess.firstIndex(of: newItem) ?? (items50OrLess.count - 1)
+        }
+
+        let indexPath = IndexPath(row: row, section: section)
+        tableView.insertRows(at: [indexPath], with: .automatic)
     }
+
     
     @IBAction func toggleEditingMode(_ sender: UIButton) {
         
@@ -41,10 +61,19 @@ class ItemsViewController: UITableViewController {
             }
     }
     
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        return 2
+    }
+    
     override func tableView(_ tableView: UITableView,
                             numberOfRowsInSection section: Int) -> Int {
-        return itemStore.allItems.count
+        if section == 0 {
+            return itemsOver50.count
+        } else {
+            return items50OrLess.count
+        }
     }
+
     
     override func tableView(_ tableView: UITableView,
                             cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -55,7 +84,13 @@ class ItemsViewController: UITableViewController {
         // Set the text on the cell with the description of the item
         // that is at the nth index of items, where n = row this cell
         // will appear in on the table view
-        let item = itemStore.allItems[indexPath.row]
+        let item: Item
+        if indexPath.section == 0 {
+            item = itemsOver50[indexPath.row]
+        } else {
+            item = items50OrLess[indexPath.row]
+        }
+
         
         cell.textLabel?.text = item.name
         cell.detailTextLabel?.text = "$\(item.valueInDollars)"
@@ -85,6 +120,9 @@ class ItemsViewController: UITableViewController {
         itemStore.moveItem(from: sourceIndexPath.row, to: destinationIndexPath.row)
     }
     
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        return section == 0 ? "Items Over $50" : "Items $50 and Under"
+    }
 
         
 }
